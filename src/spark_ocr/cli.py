@@ -7,8 +7,9 @@ def bootstrap():
     manifest=json.loads(Path(__file__).with_name('models.json').read_text())
     root=Path(os.environ.get('OCR_MODELS_DIR','/models'))
     for key,spec in manifest.items():
-        snapshot_download(repo_id='PaddlePaddle/'+spec['model'],revision=spec['revision'],
-                          local_dir=root/key,allow_patterns=['inference.json','inference.pdiparams','inference.yml','config.json'])
+        snapshot_download(repo_id=spec.get('repository') or 'PaddlePaddle/'+spec['model'],revision=spec['revision'],
+                          local_dir=root/key,allow_patterns=spec.get('files',['inference.json','inference.pdiparams','inference.yml','config.json']),
+                          ignore_patterns=spec.get('ignore',[]))
         print('Prepared '+key,flush=True)
 
 

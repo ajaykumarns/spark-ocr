@@ -1,18 +1,20 @@
 # Spark OCR
 
-Private CPU OCR service for Kannada, Hindi, Tamil, and English printed documents.
+Private local OCR service for Kannada, Hindi, Tamil, and English printed documents.
 The service exposes a Mistral-compatible subset of `POST /v1/ocr`, plus one
-Streamable HTTP MCP tool. It uses official PaddleOCR models. No cloud OCR
+Streamable HTTP MCP tool. Kannada uses Indra 1.1 on GPU. The other languages use official PaddleOCR models. No cloud OCR
 provider or language-model load/unload operation is involved.
 
 ## Request path
 
-Direct API: agent -> Bifrost `/v1/ocr` -> this service -> PaddleOCR.
+Direct API: agent -> Bifrost `/v1/ocr` -> this service -> the selected OCR engine.
 
 MCP: agent -> Bifrost MCP gateway -> this service's `extract_document_text` tool
--> Bifrost `/v1/ocr` -> this service's OCR API -> PaddleOCR.
+-> Bifrost `/v1/ocr` -> this service's OCR API -> the selected OCR engine.
 
-The API and MCP interface share one process. The MCP tool makes the Bifrost call
+The API and MCP interface share one process. A separate Indra worker stays warm
+inside the same container. It uses an isolated Python environment to keep GPU
+ONNX Runtime separate from PaddleOCR dependencies. The MCP tool makes the Bifrost call
 before the OCR engine takes its processing lock, so the return path does not
 hold that lock or form an inference loop.
 
@@ -24,7 +26,7 @@ bytes directly to the API; base64 does not need to enter the model context.
 
 ```json
 {
-  "model": "mistral/paddleocr-kannada",
+  "model": "mistral/indra-kannada",
   "document": {
     "type": "document_url",
     "document_url": "data:application/pdf;base64,..."
@@ -33,7 +35,7 @@ bytes directly to the API; base64 does not need to enter the model context.
 }
 ```
 
-Models: `mistral/paddleocr-kannada`, `mistral/paddleocr-hindi`, `mistral/paddleocr-tamil`,
+Default models: `mistral/indra-kannada`, `mistral/paddleocr-hindi`, `mistral/paddleocr-tamil`,
 `mistral/paddleocr-english`. Use `image_url` for images. Public HTTP(S) URLs and base64
 PDF/PNG/JPEG/WebP/TIFF inputs are supported. Remote private/LAN URLs are refused;
 send those documents as data URLs. Page indices are zero-based. Limits are
@@ -43,7 +45,7 @@ Large PDFs require explicit page batches. Existing PDF text is used when present
 The response contains `pages[].index`, `pages[].markdown`, and `usage_info`.
 `markdown` contains the extracted text with line breaks; this is not a promise
 of table structure, correct multi-column reading order, or layout reconstruction.
-The selected recognizer determines the main script. Mixed Indic scripts on one
+The requested language selects the engine. Mixed Indic scripts on one
 page and automatic language detection are not implemented. Recognizers may also
 read English, but mixed-language quality needs document-specific checks.
 
@@ -53,17 +55,32 @@ compatibility for the supported subset, not full Mistral feature parity.
 
 ## Models and runtime
 
-One shared `PP-OCRv5_mobile_det` detector serves all languages. Recognition uses
+One shared `PP-OCRv5_mobile_det` detector serves the PaddleOCR models. Recognition uses
 `ka_PP-OCRv3_mobile_rec`, `devanagari_PP-OCRv5_mobile_rec`,
 `ta_PP-OCRv5_mobile_rec`, and `en_PP-OCRv5_mobile_rec`.
 Exact official Hugging Face revisions are in `src/spark_ocr/models.json`.
 The Kannada checkpoint's exact name is intentional: the upstream language-code
 table inconsistently labels `ka` as Georgian, while the checkpoint is Kannada.
 
-The ARM64 CPU runtime uses PaddlePaddle 3.2.2 and PaddleOCR 3.3.2. The newer
+The PaddleOCR ARM64 CPU runtime uses PaddlePaddle 3.2.2 and PaddleOCR 3.3.2. The newer
 PaddlePaddle 3.3.1 PyPI release has no Linux ARM64 wheel. Transitive requirements
-and hashes are recorded in `requirements.lock`. No CUDA or GPU allocation is used.
-Requests execute serially. At most two recognizer runtimes stay cached.
+and hashes are recorded in `requirements.lock`. Requests execute serially.
+At most two PaddleOCR recognizer runtimes stay cached.
+
+Kannada uses `indra-ocr==1.1.2`, its pinned `v1.1.0` model revision, and official
+ARM64 `onnxruntime-gpu==1.31.1` with CUDA 13. All GPU environment versions and
+hashes are in `requirements.indra.in` and `requirements.indra.lock`. Install that
+complete lock with `--no-deps`: the GPU package intentionally replaces Indra's
+CPU `onnxruntime` dependency. `deploy/Dockerfile.indra` builds this environment;
+the main image copies it. GPU libraries were verified on driver 580.178.04.
+The container needs NVIDIA Container Toolkit and Docker GPU access.
+
+The worker checks CUDA session initialization and disables runtime provider
+fallback. Some ONNX shape and control operations still run on CPU. CUDA kernels
+execute the model computation. A missing or failed CUDA runtime returns an error;
+the service does not silently switch Kannada to CPU or stop an LLM.
+The explicit `mistral/paddleocr-kannada` model remains for baseline comparison.
+The MCP tool, bare `kannada` API model, and shared skill select GPU Indra.
 
 ## Bootstrap and run
 
@@ -81,7 +98,7 @@ service bearer token. Bifrost supplies that token. Agents use the existing
 Bifrost gateway access policy and do not need the service token.
 Model files are downloaded only by bootstrap. Runtime API requests do not
 download models. `/health` checks process health; real OCR validation is required
-after deployment. The container has a 2 GiB memory limit and four CPU cores.
+after deployment. The container has a 3 GiB memory limit and four CPU cores.
 If a request exceeds runtime limits, the service can fail; it never stops an LLM
 to make room. No document content or URL is written to service access logs.
 Bifrost retains its configured request logging policy.
@@ -91,7 +108,7 @@ Bifrost retains its configured request logging policy.
 `config/bifrost.example.json` uses the built-in Mistral provider with its base
 URL set to the local OCR service. The installed Bifrost v2.3.2 build rejects
 custom providers with `base_provider_type: mistral`, so this deployment reserves
-the `mistral` provider namespace for local PaddleOCR. No Mistral cloud API is
+the `mistral` provider namespace for local OCR. No Mistral cloud API is
 called. Only OCR and model discovery routes exist on the local service.
 Add the private token during deployment. Keep it out of Git.
 
@@ -113,4 +130,11 @@ through Bifrost, a scanned PDF, page selection, and the registered MCP tool.
 Synthetic font fixtures do not establish accuracy on the user's documents.
 The initial Kannada fixture had a 33% normalized character error rate. Hindi
 and English were exact on those fixtures; Tamil had one character error.
-Kannada output requires source checks and is not validated for exact transcription.
+Indra returned exact text on the full-page Kannada and mixed Kannada/English
+fixtures. The original tight crop still had stray characters (23.8% normalized
+character error, versus PaddleOCR's 33.3%). A scanned PDF is checked separately.
+These synthetic tests do not establish accuracy on real user documents.
+
+GPU verification: `scripts/verify_kannada.py` checks the API. Use
+`OCR_TEST_BASE`, optional `OCR_TEST_DIRECT=1`, and `OCR_TEST_OUTPUT`. The main
+image contains fonts and Pango for correctly shaped Indic fixtures.

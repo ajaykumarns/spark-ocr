@@ -5,8 +5,18 @@ import os
 from pathlib import Path
 import threading
 from .documents import InputError,pages,read_document
+from .indra_client import IndraGPU
 
 LANGUAGES=('kannada','hindi','tamil','english')
+DEFAULT_MODELS={language:('indra-kannada' if language=='kannada' else 'paddleocr-'+language) for language in LANGUAGES}
+
+
+def select_model(model):
+    name=model.removeprefix('mistral/')
+    if name=='indra-kannada':return name,'kannada'
+    language=name.removeprefix('paddleocr/').removeprefix('paddleocr-')
+    if language not in LANGUAGES:raise InputError('Select a supported OCR model.')
+    return ('paddleocr-'+language if name.startswith('paddleocr') else DEFAULT_MODELS[language]),language
 
 
 class Engine:
@@ -14,6 +24,7 @@ class Engine:
         self.lock=threading.Lock();self.detector=None;self.recognizers=OrderedDict()
         self.root=Path(os.environ.get('OCR_MODELS_DIR','/models'))
         self.manifest=json.loads(Path(__file__).with_name('models.json').read_text())
+        self.indra=IndraGPU()
 
     def model(self,key):
         from paddleocr import TextDetection,TextRecognition
@@ -53,8 +64,7 @@ class Engine:
         return '\n'.join(lines)
 
     def process(self,model,document,selection=None):
-        language=model.removeprefix('mistral/').removeprefix('paddleocr/').removeprefix('paddleocr-')
-        if language not in LANGUAGES:raise InputError('Select paddleocr/kannada, hindi, tamil, or english.')
+        selected,language=select_model(model)
         # Includes document decoding and PDF rendering so concurrent requests
         # cannot multiply the service's page buffers or inference runtimes.
         with self.lock:
@@ -62,8 +72,8 @@ class Engine:
             result=[]
             for index,image,text,dimensions in pages(data,is_pdf,selection):
                 try:
-                    markdown=text if text is not None else self.recognize(image,language)
+                    markdown=text if text is not None else (self.indra.recognize(image) if selected=='indra-kannada' else self.recognize(image,language))
                     result.append({'index':index,'markdown':markdown,'images':[],'dimensions':dimensions})
                 finally:
                     if image is not None:image.close()
-            return {'model':'paddleocr-'+language,'pages':result,'usage_info':{'pages_processed':len(result),'doc_size_bytes':len(data)}}
+            return {'model':selected,'pages':result,'usage_info':{'pages_processed':len(result),'doc_size_bytes':len(data)}}

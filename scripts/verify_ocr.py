@@ -47,7 +47,8 @@ def cer(expected,actual):
 
 def request(language,data,mime='image/png',selection=None):
     kind='document_url' if mime=='application/pdf' else 'image_url'
-    body={'model':'mistral/paddleocr-'+language,'document':{'type':kind,kind:'data:'+mime+';base64,'+base64.b64encode(data).decode()}}
+    model='indra-kannada' if language=='kannada' else 'paddleocr-'+language
+    body={'model':'mistral/'+model,'document':{'type':kind,kind:'data:'+mime+';base64,'+base64.b64encode(data).decode()}}
     if selection is not None:body['pages']=selection
     headers={'Content-Type':'application/json'}
     if os.environ.get('OCR_TEST_DIRECT')=='1':headers['Authorization']='Bearer '+os.environ['SPARK_OCR_TOKEN']

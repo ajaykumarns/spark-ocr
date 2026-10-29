@@ -8,7 +8,8 @@
         "paddleocr-kannada",
         "paddleocr-hindi",
         "paddleocr-tamil",
-        "paddleocr-english"
+        "paddleocr-english",
+        "indra-kannada"
       ],
       "weight": 1
     }

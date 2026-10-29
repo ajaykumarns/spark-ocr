@@ -11,7 +11,7 @@ from pydantic import BaseModel,ConfigDict,Field,StrictInt,model_validator
 from starlette.concurrency import run_in_threadpool
 from mcp.server.fastmcp import FastMCP
 from .documents import InputError
-from .engine import Engine,LANGUAGES
+from .engine import Engine,LANGUAGES,DEFAULT_MODELS,select_model
 
 
 class Document(BaseModel):
@@ -46,7 +46,8 @@ class OCRRequest(BaseModel):
 
     @model_validator(mode='after')
     def supported_subset(self):
-        if self.model.removeprefix('mistral/').removeprefix('paddleocr/').removeprefix('paddleocr-') not in LANGUAGES:raise ValueError('Unsupported OCR language model.')
+        try:select_model(self.model)
+        except InputError:raise ValueError('Unsupported OCR language model.') from None
         unsupported=['include_image_base64','image_limit','image_min_size','table_format','extract_header','extract_footer',
                      'bbox_annotation_format','document_annotation_format','document_annotation_prompt']
         if any(getattr(self,k) not in (None,False) for k in unsupported):
@@ -73,7 +74,7 @@ def create_app(engine=None,token=None,gateway=None):
         """
         if not gateway:raise ValueError('The administrator must configure OCR_BIFROST_URL.')
         kind='image_url' if document_url.startswith('data:image/') else 'document_url'
-        body={'model':'mistral/paddleocr-'+language,'document':{'type':kind,kind:document_url}}
+        body={'model':'mistral/'+DEFAULT_MODELS[language],'document':{'type':kind,kind:document_url}}
         if pages is not None:body['pages']=pages
         async with httpx.AsyncClient(timeout=300,trust_env=False) as client:
             response=await client.post(gateway.rstrip('/')+'/v1/ocr',json=body)
@@ -86,7 +87,7 @@ def create_app(engine=None,token=None,gateway=None):
     async def lifespan(_):
         async with mcp.session_manager.run():yield
 
-    app=FastAPI(title='Spark OCR',version='0.1.0',lifespan=lifespan)
+    app=FastAPI(title='Spark OCR',version='0.2.0',lifespan=lifespan)
 
     @app.exception_handler(RequestValidationError)
     async def invalid_request(_,error):
@@ -107,12 +108,15 @@ def create_app(engine=None,token=None,gateway=None):
         return await call_next(request)
 
     @app.get('/health')
-    async def health():return {'status':'ok','service':'spark-ocr','version':'0.1.0','languages':list(LANGUAGES)}
+    async def health():return {'status':'ok','service':'spark-ocr','version':'0.2.0','languages':list(LANGUAGES)}
 
     @app.get('/v1/models')
     async def models():
-        return {'object':'list','data':[{'id':'paddleocr-'+lang,'object':'model','owned_by':'paddleocr','name':'PaddleOCR '+lang.title(),
-                                        'description':'CPU text extraction. Use /v1/ocr.','capabilities':{'ocr':True}} for lang in LANGUAGES]}
+        data=[{'id':'paddleocr-'+lang,'object':'model','owned_by':'paddleocr','name':'PaddleOCR '+lang.title(),
+               'description':'CPU text extraction. Use /v1/ocr.','capabilities':{'ocr':True}} for lang in LANGUAGES]
+        data.append({'id':'indra-kannada','object':'model','owned_by':'indra','name':'Indra Kannada',
+                     'description':'GPU text extraction. Use /v1/ocr.','capabilities':{'ocr':True}})
+        return {'object':'list','data':data}
 
     @app.post('/v1/ocr')
     async def ocr(body:OCRRequest):

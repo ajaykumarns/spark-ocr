@@ -18,5 +18,17 @@
   "english": {
     "model": "en_PP-OCRv5_mobile_rec",
     "revision": "267c36e24c331595590fe7bd72bde2436fd286f2"
+  },
+  "indra": {
+    "repository": "datalab-to/indra-ocr",
+    "revision": "bd02167fdf2005a19962cc15188f8496a2c87d3b",
+    "files": [
+      "*.onnx",
+      "meta.json",
+      "lm*.npz"
+    ],
+    "ignore": [
+      "math*.onnx"
+    ]
   }
 }

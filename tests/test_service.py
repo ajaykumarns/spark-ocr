@@ -4,6 +4,7 @@ from PIL import Image
 from fastapi.testclient import TestClient
 from spark_ocr.documents import InputError,read_document,pages,page_indices,public_addresses
 from spark_ocr.server import create_app
+from spark_ocr.engine import Engine
 
 
 def image_url():
@@ -51,7 +52,7 @@ class ServiceTests(unittest.TestCase):
 
     def test_model_discovery_lists_four_languages(self):
         data=self.client.get('/v1/models',headers=self.headers).json()['data']
-        self.assertEqual({m['id'] for m in data},{'paddleocr-kannada','paddleocr-hindi','paddleocr-tamil','paddleocr-english'})
+        self.assertEqual({m['id'] for m in data},{'indra-kannada','paddleocr-kannada','paddleocr-hindi','paddleocr-tamil','paddleocr-english'})
 
 
 class DocumentTests(unittest.TestCase):
@@ -85,6 +86,33 @@ class DocumentTests(unittest.TestCase):
         first.save(out,format='PDF',save_all=True,append_images=[second])
         result=list(pages(out.getvalue(),True,[1]))
         self.assertEqual([r[0] for r in result],[1]);self.assertIsNone(result[0][2]);result[0][1].close()
+
+
+class EngineRoutingTests(unittest.TestCase):
+    def test_kannada_uses_gpu_and_reports_its_engine(self):
+        engine=Engine()
+        with patch.object(engine.indra,'recognize',return_value='ಕನ್ನಡ') as gpu, \
+             patch.object(engine,'recognize',side_effect=AssertionError('Paddle must not run')):
+            result=engine.process('mistral/indra-kannada',{'type':'image_url','image_url':image_url()})
+            self.assertEqual(result['model'],'indra-kannada')
+            self.assertEqual(result['pages'][0]['markdown'],'ಕನ್ನಡ')
+            gpu.assert_called_once()
+
+    def test_gpu_failure_does_not_fall_back_to_cpu(self):
+        engine=Engine()
+        with patch.object(engine.indra,'recognize',side_effect=RuntimeError('CUDA failed')), \
+             patch.object(engine,'recognize') as cpu:
+            with self.assertRaises(RuntimeError):
+                engine.process('kannada',{'type':'image_url','image_url':image_url()})
+            cpu.assert_not_called()
+
+    def test_other_languages_keep_the_existing_engine(self):
+        engine=Engine()
+        with patch.object(engine.indra,'recognize') as gpu, \
+             patch.object(engine,'recognize',return_value='हिन्दी') as paddle:
+            result=engine.process('mistral/paddleocr-hindi',{'type':'image_url','image_url':image_url()})
+            self.assertEqual(result['model'],'paddleocr-hindi')
+            paddle.assert_called_once();gpu.assert_not_called()
 
 
 if __name__=='__main__':unittest.main()

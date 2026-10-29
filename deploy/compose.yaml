@@ -1,6 +1,6 @@
 services:
   ocr:
-    image: spark-ocr:0.1.0
+    image: spark-ocr:0.2.0
     build:
       context: ..
       dockerfile: deploy/Dockerfile
@@ -12,7 +12,8 @@ services:
       HOME: /tmp
     volumes:
       - ${OCR_MODELS_HOST_DIR:?Set OCR_MODELS_HOST_DIR}:/models:ro
-    mem_limit: 2g
+    gpus: all
+    mem_limit: 3g
     cpus: 4
     pids_limit: 256
     read_only: true
