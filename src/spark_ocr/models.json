@@ -1,0 +1,22 @@
+{
+  "detector": {
+    "model": "PP-OCRv5_mobile_det",
+    "revision": "0d63e78e2b680928f6b1747d76a08db6e645efb7"
+  },
+  "kannada": {
+    "model": "ka_PP-OCRv3_mobile_rec",
+    "revision": "fd08732bad5fb532cf883cb42a75ed139a72ab18"
+  },
+  "hindi": {
+    "model": "devanagari_PP-OCRv5_mobile_rec",
+    "revision": "99dcce6d196bd4aaf268c7a5c72c3cc9f3ea4932"
+  },
+  "tamil": {
+    "model": "ta_PP-OCRv5_mobile_rec",
+    "revision": "1bb164dad1d8eb23c7f7a382827e5305b37868d4"
+  },
+  "english": {
+    "model": "en_PP-OCRv5_mobile_rec",
+    "revision": "267c36e24c331595590fe7bd72bde2436fd286f2"
+  }
+}

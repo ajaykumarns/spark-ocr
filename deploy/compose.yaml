@@ -1,0 +1,29 @@
+services:
+  ocr:
+    image: spark-ocr:0.1.0
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    container_name: spark-ocr
+    network_mode: host
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      HOME: /tmp
+    volumes:
+      - ${OCR_MODELS_HOST_DIR:?Set OCR_MODELS_HOST_DIR}:/models:ro
+    mem_limit: 2g
+    cpus: 4
+    pids_limit: 256
+    read_only: true
+    tmpfs:
+      - /tmp:size=128m,mode=1777
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8097/health', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3

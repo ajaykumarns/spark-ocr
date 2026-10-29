@@ -1,0 +1,49 @@
+{
+  "date": "2026-10-29",
+  "api_tests_passed": 12,
+  "platform": "Linux ARM64, CPU only",
+  "gateway": {
+    "synthetic_printed_fixture_checks_passed": false,
+    "results": {
+      "kannada": {
+        "expected": "ಕನ್ನಡ ಭಾಷೆಯ ಪಠ್ಯ ಪರೀಕ್ಷೆ",
+        "actual": "ಕನೃಡಭಾಷೆಯಪಠೃಪೀಕೆ",
+        "character_error_rate": 0.3333,
+        "seconds": 1.431
+      },
+      "hindi": {
+        "expected": "हिन्दी भाषा का पाठ परीक्षण",
+        "actual": "हिन्दी भाषा का पाठ परीक्षण",
+        "character_error_rate": 0.0,
+        "seconds": 0.308
+      },
+      "tamil": {
+        "expected": "தமிழ் மொழி உரை சோதனை",
+        "actual": "தமிழ் மொழி உரை சொதனை",
+        "character_error_rate": 0.0588,
+        "seconds": 0.321
+      },
+      "english": {
+        "expected": "English document OCR test 12345",
+        "actual": "English document OCR test 12345",
+        "character_error_rate": 0.0,
+        "seconds": 0.337
+      },
+      "scanned_pdf_page_selection": {
+        "passed": true,
+        "seconds": 0.261,
+        "text": "English document OCR test 12345"
+      }
+    },
+    "scope": "Clean rendered font samples only. These results do not establish accuracy on real user documents."
+  },
+  "mcp": {
+    "mcp_tool": "spark_ocr-extract_document_text",
+    "discovery": "passed",
+    "invocation": "passed",
+    "known_text_matched": true,
+    "seconds": 0.193
+  },
+  "quality_note": "Kannada did not meet the printed fixture quality check. It remains available as a draft extraction path, with source verification required.",
+  "skill_helper_local_file_test": "passed"
+}

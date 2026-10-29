@@ -1,0 +1,9 @@
+fastapi==0.135.2
+uvicorn==0.41.0
+mcp==1.26.0
+httpx==0.28.1
+pypdfium2==5.14.0
+Pillow==12.1.0
+huggingface-hub==0.36.2
+paddlepaddle==3.2.2
+paddleocr==3.3.2

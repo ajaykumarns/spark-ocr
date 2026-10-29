@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "spark-ocr"
+version = "0.1.0"
+description = "Local Indic OCR API and MCP service for Bifrost"
+requires-python = ">=3.11"
+
+[project.scripts]
+spark-ocr = "spark_ocr.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+spark_ocr = ["models.json"]
