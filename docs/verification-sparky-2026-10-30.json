@@ -1,0 +1,83 @@
+{
+  "date": "2026-10-30",
+  "existing_changes_commit": "0a972b8",
+  "sparky_feature_commit": "6542e45",
+  "sparky_upgrade_tool_commit": "2666028",
+  "ocr_install_code_commit": "cd31e4c",
+  "tests": {
+    "original_sparky": 179,
+    "sparky_with_ocr": 195,
+    "ocr": 19
+  },
+  "live_lifecycle": {
+    "install": {
+      "service": "ocr",
+      "host": "spark01",
+      "installed": true,
+      "state": "running",
+      "running": true,
+      "health": "healthy",
+      "api_ready": true,
+      "image": "spark-ocr:0.2.0",
+      "revision": "cd31e4cbef0819ae1cb96e9a3ef7fc9cd4cbcbaa",
+      "source": "/home/ajaykumarns/spark-cluster/ocr/releases/ff57c046c106ffff/source",
+      "action": "install",
+      "image_reused": true,
+      "bifrost_registered": true,
+      "log": "/home/ajaykumarns/spark-cluster/ocr/releases/ff57c046c106ffff/install.log"
+    },
+    "stop": {
+      "service": "ocr",
+      "host": "spark01",
+      "installed": true,
+      "state": "exited",
+      "running": false,
+      "health": "unhealthy",
+      "api_ready": false,
+      "image": "spark-ocr:0.2.0",
+      "revision": "cd31e4cbef0819ae1cb96e9a3ef7fc9cd4cbcbaa",
+      "source": "/home/ajaykumarns/spark-cluster/ocr/releases/ff57c046c106ffff/source",
+      "action": "stop"
+    },
+    "request_while_stopped": {
+      "blocked": true,
+      "exit_code": 1
+    },
+    "status_after_request": {
+      "service": "ocr",
+      "host": "spark01",
+      "installed": true,
+      "state": "exited",
+      "running": false,
+      "health": "unhealthy",
+      "api_ready": false,
+      "image": "spark-ocr:0.2.0",
+      "revision": "cd31e4cbef0819ae1cb96e9a3ef7fc9cd4cbcbaa",
+      "source": "/home/ajaykumarns/spark-cluster/ocr/releases/ff57c046c106ffff/source"
+    },
+    "start": {
+      "service": "ocr",
+      "host": "spark01",
+      "installed": true,
+      "state": "running",
+      "running": true,
+      "health": "healthy",
+      "api_ready": true,
+      "image": "spark-ocr:0.2.0",
+      "revision": "cd31e4cbef0819ae1cb96e9a3ef7fc9cd4cbcbaa",
+      "source": "/home/ajaykumarns/spark-cluster/ocr/releases/ff57c046c106ffff/source",
+      "action": "start"
+    }
+  },
+  "request_cannot_start_stopped_ocr": true,
+  "language_model_container_unchanged": true,
+  "controller_process_unchanged": true,
+  "post_start_gpu_ocr": {
+    "passed": false,
+    "http_status": 503,
+    "diagnostic": "CUDA context creation returned CUDA_ERROR_OUT_OF_MEMORY (2).",
+    "container_memory_limit_reached": false,
+    "gpu_fallback_to_cpu": false
+  },
+  "scope": "Service lifecycle is verified. GPU Kannada inference is blocked by CUDA context allocation under the current workload."
+}

@@ -131,6 +131,18 @@ No language model is loaded, unloaded, or restarted by these commands.
 The API health check does not prove OCR accuracy or reserve GPU memory.
 The first Kannada request starts the persistent GPU worker.
 
+### Startup checks
+
+`api_ready: true` in Sparky status confirms the HTTP service. It does not confirm
+that a new CUDA context can be allocated. The first Kannada request starts that
+worker. CUDA can report out-of-memory even when the container is healthy and
+below its own memory limit. Ask the human to review current GPU and RAM capacity.
+The service keeps the language model loaded and does not change Kannada to CPU.
+
+The Sparky lifecycle checks passed on 30 October 2026. A later GPU check returned
+CUDA out-of-memory during context creation. The LLM and controller stayed running.
+See `docs/verification-sparky-2026-10-30.json` for the exact validation limits.
+
 ## Manual bootstrap and run
 
 ```sh
