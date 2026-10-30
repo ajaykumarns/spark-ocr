@@ -82,7 +82,55 @@ the service does not silently switch Kannada to CPU or stop an LLM.
 The explicit `mistral/paddleocr-kannada` model remains for baseline comparison.
 The MCP tool, bare `kannada` API model, and shared skill select GPU Indra.
 
-## Bootstrap and run
+## Install and manage with Sparky
+
+Update Sparky on the client and Spark01. On a Sparky source checkout:
+
+```sh
+git pull --ff-only
+uv tool install --force .
+uv run make node-helper
+scp dist/sparky.pyz spark01-admin:.local/bin/sparky
+```
+
+Use your configured administrator SSH alias in the copy command. Keep the node
+helper executable (`chmod 755 ~/.local/bin/sparky` on Spark01). Copying the helper
+does not require restarting the Sparky controller. The existing client file must
+set `admin_ssh_host`, an absolute `remote_root`, and the HTTPS Bifrost `gateway`.
+
+Spark01 needs Git read access to this private repository, Docker Engine, the
+Compose plugin with GPU support, NVIDIA Container Toolkit, and administrator
+`sudo -n docker` access. It also needs the existing Bifrost files and local admin
+API. Do not include passwords or tokens in the Git URL.
+
+```sh
+sparky ocr install --repo https://github.com/ajaykumarns/spark-ocr.git --ref main
+sparky ocr status
+sparky ocr stop
+sparky ocr start
+sparky ocr status --json
+```
+
+Install prepares the models, starts the service, and connects Bifrost and MCP.
+It creates a private token only for a new installation. Existing credentials and
+model-cache paths are preserved. Use `--ref COMMIT` to install a fixed revision.
+The resolved commit appears in status. Later `sparky ocr install` uses the saved
+repository and ref. Add `--rebuild` to rebuild cached release images.
+
+Sparky stores the private environment at `<remote_root>/ocr/service.env` and the
+selected source at the path in `<remote_root>/ocr/sparky-install.json`. It adopts
+existing `ocr/source/deploy/.env` settings. Failed activation attempts to restore
+the prior service. Install logs stay in private release folders on Spark01.
+Previous source checkouts remain on disk for recovery.
+
+Status does not run inference. Start does not download models or build images.
+Stop stops only OCR. Model files remain on disk. Bifrost and MCP remain registered;
+requests fail while OCR is stopped. Requests cannot start the service.
+No language model is loaded, unloaded, or restarted by these commands.
+The API health check does not prove OCR accuracy or reserve GPU memory.
+The first Kannada request starts the persistent GPU worker.
+
+## Manual bootstrap and run
 
 ```sh
 export OCR_MODELS_HOST_DIR=/absolute/private/path/to/models
@@ -117,6 +165,14 @@ Register the MCP client with connection type `http`, connection string
 `extract_document_text` enabled. The MCP tool calls `OCR_BIFROST_URL`.
 The gateway's public inference allowlist must include `/v1/ocr`.
 Do not replace the existing provider or MCP configuration.
+`scripts/ensure_bifrost.py` performs fresh registration or verifies the existing
+OCR provider and MCP client. It checks the existing service token and refuses to
+overwrite a provider used by another service. Sparky runs this script after start.
+
+For Compose outside Sparky, `.env` remains the default service environment. Set
+`OCR_SERVICE_ENV_FILE` to an absolute private environment file when needed.
+This setting selects the container environment file. Also pass that file with
+Compose `--env-file` for model-cache interpolation.
 
 ## Validation
 

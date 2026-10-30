@@ -7,7 +7,7 @@ services:
     container_name: spark-ocr
     network_mode: host
     restart: unless-stopped
-    env_file: .env
+    env_file: ${OCR_SERVICE_ENV_FILE:-.env}
     environment:
       HOME: /tmp
     volumes:
