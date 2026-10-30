@@ -30,7 +30,10 @@ def main():
     if len(own)!=1:raise RuntimeError('OCR credentials do not match the existing provider. Existing credentials were kept.')
     clients=api('/api/mcp/clients')['clients']
     matches=[c for c in clients if c.get('config',{}).get('name')=='spark_ocr']
-    if len(matches)!=1 or matches[0]['config'].get('connection_string')!='http://127.0.0.1:8097/mcp/':
+    address=matches[0]['config'].get('connection_string') if len(matches)==1 else None
+    # Bifrost returns EnvVar values as objects, even for plain-text URLs.
+    if isinstance(address,dict):address=address.get('value')
+    if not isinstance(address,str) or address.rstrip('/')!='http://127.0.0.1:8097/mcp':
         raise RuntimeError('The existing OCR MCP registration needs administrator review. Other clients were not changed.')
     subprocess.run([sys.executable,str(scripts/'enable_indra_bifrost.py'),'--gateway-root',str(args.gateway_root)],check=True)
     print(json.dumps({'provider':'mistral','mcp_client':'spark_ocr','status':'existing_registration_verified'}))

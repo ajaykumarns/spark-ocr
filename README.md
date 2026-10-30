@@ -90,11 +90,12 @@ Update Sparky on the client and Spark01. On a Sparky source checkout:
 git pull --ff-only
 uv tool install --force .
 uv run make node-helper
-scp dist/sparky.pyz spark01-admin:.local/bin/sparky
+scp dist/sparky.pyz tools/install_node_helper.py spark01-admin:/tmp/
+ssh spark01-admin python3 /tmp/install_node_helper.py --archive /tmp/sparky.pyz
 ```
 
-Use your configured administrator SSH alias in the copy command. Keep the node
-helper executable (`chmod 755 ~/.local/bin/sparky` on Spark01). Copying the helper
+Use your configured administrator SSH alias in the copy command. The installer keeps a backup and
+preserves code offsets used by the running controller. This OCR CLI update
 does not require restarting the Sparky controller. The existing client file must
 set `admin_ssh_host`, an absolute `remote_root`, and the HTTPS Bifrost `gateway`.
 

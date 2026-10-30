@@ -20,8 +20,10 @@ class RegistrationTests(unittest.TestCase):
         calls=self.invoke([{'providers':[]}]);self.assertIn('register_bifrost.py',calls[0].args[0][1])
     def test_existing_owned_registration_is_preserved(self):
         before=(self.root/'data/config.json').read_bytes()
-        calls=self.invoke([{'providers':[{'name':'mistral'}]},{'network_config':{'base_url':'http://127.0.0.1:8097'}},{'clients':[{'config':{'name':'spark_ocr','connection_string':'http://127.0.0.1:8097/mcp/'}}]}])
-        self.assertIn('enable_indra_bifrost.py',calls[0].args[0][1]);self.assertEqual(before,(self.root/'data/config.json').read_bytes())
+        for address in ['http://127.0.0.1:8097/mcp/',{'value':'http://127.0.0.1:8097/mcp/','type':'plain_text'}]:
+            with self.subTest(address_format=type(address).__name__):
+                calls=self.invoke([{'providers':[{'name':'mistral'}]},{'network_config':{'base_url':'http://127.0.0.1:8097'}},{'clients':[{'config':{'name':'spark_ocr','connection_string':address}}]}])
+                self.assertIn('enable_indra_bifrost.py',calls[0].args[0][1]);self.assertEqual(before,(self.root/'data/config.json').read_bytes())
     def test_unrelated_mistral_provider_is_not_modified(self):
         with self.assertRaisesRegex(RuntimeError,'another service'):
             self.invoke([{'providers':[{'name':'mistral'}]},{'network_config':{'base_url':'https://unrelated.example'}}])
