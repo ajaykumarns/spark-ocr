@@ -1,6 +1,5 @@
 """Mistral-compatible OCR API and Streamable HTTP MCP in one process."""
 from contextlib import asynccontextmanager
-import hmac
 import os
 from typing import Literal
 import httpx
@@ -55,9 +54,7 @@ class OCRRequest(BaseModel):
         return self
 
 
-def create_app(engine=None,token=None,gateway=None):
-    token=token or os.environ.get('SPARK_OCR_TOKEN','')
-    if not token:raise RuntimeError('Set SPARK_OCR_TOKEN before starting the service.')
+def create_app(engine=None,gateway=None):
     gateway=gateway or os.environ.get('OCR_BIFROST_URL','')
     engine=engine or Engine()
     mcp=FastMCP('spark-ocr',stateless_http=True,json_response=True,streamable_http_path='/')
@@ -97,10 +94,7 @@ def create_app(engine=None,token=None,gateway=None):
             {'location':list(item['loc']),'message':item['msg']} for item in error.errors()]},status_code=422)
 
     @app.middleware('http')
-    async def authorization(request,call_next):
-        if request.url.path not in ('/health','/openapi.json','/docs','/redoc'):
-            if not hmac.compare_digest(request.headers.get('authorization',''),'Bearer '+token):
-                return JSONResponse({'message':'Authentication required.','type':'authentication_error'},status_code=401)
+    async def request_limits(request,call_next):
         if request.method in ('POST','PUT','PATCH'):
             length=request.headers.get('content-length','')
             if not length.isdecimal():return JSONResponse({'message':'Content-Length is required.'},status_code=411)

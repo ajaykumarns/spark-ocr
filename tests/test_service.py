@@ -19,39 +19,37 @@ class FakeEngine:
 
 class ServiceTests(unittest.TestCase):
     def setUp(self):
-        self.client=TestClient(create_app(engine=FakeEngine(),token='test-token',gateway='http://bifrost.invalid'))
-        self.headers={'Authorization':'Bearer test-token'}
+        self.client=TestClient(create_app(engine=FakeEngine(),gateway='http://bifrost.invalid'))
         self.body={'model':'kannada','document':{'type':'image_url','image_url':image_url()}}
 
-    def test_authentication_is_required(self):
-        self.assertEqual(self.client.post('/v1/ocr',json=self.body).status_code,401)
-        self.assertEqual(self.client.get('/mcp/').status_code,401)
+    def test_ocr_accepts_requests_without_a_token(self):
+        self.assertEqual(self.client.post('/v1/ocr',json=self.body).status_code,200)
         self.assertEqual(self.client.get('/health').status_code,200)
 
     def test_unicode_ocr_response(self):
-        response=self.client.post('/v1/ocr',json=self.body,headers=self.headers)
+        response=self.client.post('/v1/ocr',json=self.body)
         self.assertEqual(response.status_code,200)
         self.assertIn('ಕನ್ನಡ',response.json()['pages'][0]['markdown'])
 
     def test_unsupported_features_do_not_silently_succeed(self):
         for feature,value in [('include_image_base64',True),('table_format','html'),('document_annotation_prompt','Summarize')]:
-            response=self.client.post('/v1/ocr',json={**self.body,feature:value},headers=self.headers)
+            response=self.client.post('/v1/ocr',json={**self.body,feature:value})
             self.assertEqual(response.status_code,422)
 
     def test_language_and_document_shape_are_validated(self):
         for body in [{**self.body,'model':'unknown'},
                      {**self.body,'document':{'type':'image_url','document_url':'https://example.com/a'}},
                      {**self.body,'pages':[True]}, {**self.body,'pages':[]}]:
-            self.assertEqual(self.client.post('/v1/ocr',json=body,headers=self.headers).status_code,422)
+            self.assertEqual(self.client.post('/v1/ocr',json=body).status_code,422)
 
     def test_validation_errors_do_not_echo_document_bytes(self):
         body={**self.body,'model':'unknown'}
-        response=self.client.post('/v1/ocr',json=body,headers=self.headers)
+        response=self.client.post('/v1/ocr',json=body)
         self.assertEqual(response.status_code,422)
         self.assertNotIn(self.body['document']['image_url'],response.text)
 
     def test_model_discovery_lists_four_languages(self):
-        data=self.client.get('/v1/models',headers=self.headers).json()['data']
+        data=self.client.get('/v1/models').json()['data']
         self.assertEqual({m['id'] for m in data},{'indra-kannada','paddleocr-kannada','paddleocr-hindi','paddleocr-tamil','paddleocr-english'})
 
 
