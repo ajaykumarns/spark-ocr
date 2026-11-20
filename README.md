@@ -149,14 +149,14 @@ See `docs/verification-sparky-2026-10-30.json` for the exact validation limits.
 export OCR_MODELS_HOST_DIR=/absolute/private/path/to/models
 sh scripts/bootstrap.sh
 cp deploy/service.env.example deploy/.env
-# Set a random SPARK_OCR_TOKEN, OCR_BIFROST_URL, and the model path in deploy/.env.
+# Set OCR_BIFROST_URL and the model path in deploy/.env.
 docker compose --env-file deploy/.env -f deploy/compose.yaml up -d
 ```
 
 Run Docker commands with your normal deployment privileges (`sudo docker` on
-the Sparks). The service binds `127.0.0.1:8097`. Its API and `/mcp/` require the private
-service bearer token. Bifrost supplies that token. Agents use the existing
-Bifrost gateway access policy and do not need the service token.
+the Sparks). The service binds `127.0.0.1:8097`. The local OCR API and MCP
+endpoint accept requests without a service token. Agents still use Bifrost
+with its existing gateway access policy.
 Model files are downloaded only by bootstrap. Runtime API requests do not
 download models. `/health` checks process health; real OCR validation is required
 after deployment. The container has a 3 GiB memory limit and four CPU cores.
