@@ -1,6 +1,6 @@
 # Spark OCR
 
-Private local OCR service for Kannada, Hindi, Tamil, and English printed documents.
+Local OCR service for Kannada, Hindi, Tamil, and English printed documents.
 The service exposes a Mistral-compatible subset of `POST /v1/ocr`, plus one
 Streamable HTTP MCP tool. Kannada uses Indra 1.1 on GPU. The other languages use official PaddleOCR models. No cloud OCR
 provider or language-model load/unload operation is involved.
@@ -18,8 +18,7 @@ ONNX Runtime separate from PaddleOCR dependencies. The MCP tool makes the Bifros
 before the OCR engine takes its processing lock, so the return path does not
 hold that lock or form an inference loop.
 
-The `document-ocr` agent skill lives in the separate private shared skills repo.
-It includes a standard-library Python helper for local files. It sends file
+The companion `document-ocr` agent skill includes a standard-library Python helper for local files. It sends file
 bytes directly to the API; base64 does not need to enter the model context.
 
 ## API
@@ -99,7 +98,7 @@ preserves code offsets used by the running controller. This OCR CLI update
 does not require restarting the Sparky controller. The existing client file must
 set `admin_ssh_host`, an absolute `remote_root`, and the HTTPS Bifrost `gateway`.
 
-Spark01 needs Git read access to this private repository, Docker Engine, the
+The target host needs Git read access to this repository, Docker Engine, the
 Compose plugin with GPU support, NVIDIA Container Toolkit, and administrator
 `sudo -n docker` access. It also needs the existing Bifrost files and local admin
 API. Do not include passwords or tokens in the Git URL.
@@ -121,7 +120,7 @@ repository and ref. Add `--rebuild` to rebuild cached release images.
 Sparky stores the private environment at `<remote_root>/ocr/service.env` and the
 selected source at the path in `<remote_root>/ocr/sparky-install.json`. It adopts
 existing `ocr/source/deploy/.env` settings. Failed activation attempts to restore
-the prior service. Install logs stay in private release folders on Spark01.
+the prior service. Install logs stay in release folders on the target host.
 Previous source checkouts remain on disk for recovery.
 
 Status does not run inference. Start does not download models or build images.
@@ -207,3 +206,7 @@ These synthetic tests do not establish accuracy on real user documents.
 GPU verification: `scripts/verify_kannada.py` checks the API. Use
 `OCR_TEST_BASE`, optional `OCR_TEST_DIRECT=1`, and `OCR_TEST_OUTPUT`. The main
 image contains fonts and Pango for correctly shaped Indic fixtures.
+
+## License
+
+This project is licensed under the [MIT + NO CLAUDE License (MITNC-1.0)](LICENSE).

@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=75"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -7,6 +7,8 @@ name = "spark-ocr"
 version = "0.2.0"
 description = "Local Indic OCR API and MCP service for Bifrost"
 requires-python = ">=3.11"
+license = "LicenseRef-MITNC-1.0"
+license-files = ["LICENSE"]
 
 [project.scripts]
 spark-ocr = "spark_ocr.cli:main"

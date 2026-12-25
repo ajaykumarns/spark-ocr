@@ -20,11 +20,11 @@
       "api_ready": true,
       "image": "spark-ocr:0.2.0",
       "revision": "cd31e4cbef0819ae1cb96e9a3ef7fc9cd4cbcbaa",
-      "source": "/home/ajaykumarns/spark-cluster/ocr/releases/ff57c046c106ffff/source",
+      "source": "/home/spark-user/spark-cluster/ocr/releases/ff57c046c106ffff/source",
       "action": "install",
       "image_reused": true,
       "bifrost_registered": true,
-      "log": "/home/ajaykumarns/spark-cluster/ocr/releases/ff57c046c106ffff/install.log"
+      "log": "/home/spark-user/spark-cluster/ocr/releases/ff57c046c106ffff/install.log"
     },
     "stop": {
       "service": "ocr",
@@ -36,7 +36,7 @@
       "api_ready": false,
       "image": "spark-ocr:0.2.0",
       "revision": "cd31e4cbef0819ae1cb96e9a3ef7fc9cd4cbcbaa",
-      "source": "/home/ajaykumarns/spark-cluster/ocr/releases/ff57c046c106ffff/source",
+      "source": "/home/spark-user/spark-cluster/ocr/releases/ff57c046c106ffff/source",
       "action": "stop"
     },
     "request_while_stopped": {
@@ -53,7 +53,7 @@
       "api_ready": false,
       "image": "spark-ocr:0.2.0",
       "revision": "cd31e4cbef0819ae1cb96e9a3ef7fc9cd4cbcbaa",
-      "source": "/home/ajaykumarns/spark-cluster/ocr/releases/ff57c046c106ffff/source"
+      "source": "/home/spark-user/spark-cluster/ocr/releases/ff57c046c106ffff/source"
     },
     "start": {
       "service": "ocr",
@@ -65,7 +65,7 @@
       "api_ready": true,
       "image": "spark-ocr:0.2.0",
       "revision": "cd31e4cbef0819ae1cb96e9a3ef7fc9cd4cbcbaa",
-      "source": "/home/ajaykumarns/spark-cluster/ocr/releases/ff57c046c106ffff/source",
+      "source": "/home/spark-user/spark-cluster/ocr/releases/ff57c046c106ffff/source",
       "action": "start"
     }
   },
